@@ -124,6 +124,8 @@ typedef struct {
 #endif
 
     ngx_http_complex_value_t  *transaction_id;
+
+    ngx_array_t               *bypass;
 } ngx_http_modsecurity_conf_t;
 
 

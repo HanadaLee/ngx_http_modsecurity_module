@@ -56,6 +56,18 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
         return NGX_DECLINED;
     }
 
+    if (mcf->bypass != NULL) {
+        switch (ngx_http_test_predicates(r, mcf->bypass)) {
+        case NGX_ERROR:
+            return NGX_HTTP_INTERNAL_SERVER_ERROR;
+        case NGX_DECLINED:
+            dd("ModSecurity bypassed by modsecurity_bypass predicate");
+            return NGX_DECLINED;
+        default: /* NGX_OK */
+            break;
+        }
+    }
+
     /*
     if (r->method != NGX_HTTP_GET &&
         r->method != NGX_HTTP_POST && r->method != NGX_HTTP_HEAD) {
