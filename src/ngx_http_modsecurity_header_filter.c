@@ -493,6 +493,10 @@ ngx_http_modsecurity_header_filter(ngx_http_request_t *r)
             i = 0;
         }
 
+        if (data[i].hash == 0) {
+            continue;
+        }
+
 #if defined(MODSECURITY_SANITY_CHECKS) && (MODSECURITY_SANITY_CHECKS)
         ngx_http_modsecurity_store_ctx_header(r, &data[i].key, &data[i].value);
 #endif
