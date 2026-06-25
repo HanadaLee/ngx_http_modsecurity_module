@@ -262,6 +262,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
                 i = 0;
             }
 
+            if (data[i].hash == 0) {
+                continue;
+            }
+
             /**
              * By using u_char (utf8_t) I believe nginx is hoping to deal
              * with utf8 strings.
