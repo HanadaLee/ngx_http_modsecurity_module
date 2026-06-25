@@ -180,8 +180,6 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
         return 0;
     }
 
-    ctx->intervention_triggered = 1;
-
     mcf = ngx_http_get_module_loc_conf(r, ngx_http_modsecurity_module);
     if (mcf == NULL) {
         return NGX_HTTP_INTERNAL_SERVER_ERROR;
@@ -202,6 +200,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
 
     if (intervention.url != NULL)
     {
+        ctx->intervention_triggered = 1;
+
         dd("intervention -- redirecting to: %s with status code: %d", intervention.url, intervention.status);
 
         if (r->header_sent)
@@ -243,6 +243,8 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
 
     if (intervention.status != 200)
     {
+        ctx->intervention_triggered = 1;
+
         /**
          * FIXME: this will bring proper response code to audit log in case
          * when e.g. error_page redirect was triggered, but there still won't be another
@@ -747,8 +749,8 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
     /* move the last handler to the first position */
     if (arr->nelts > 1)
     {
-        h = arr->elts;
-        ngx_memmove(&h[1], h,
+        h_log = arr->elts;
+        ngx_memmove(&h_log[1], h_log,
                     (arr->nelts - 1) * sizeof(ngx_http_handler_pt));
     }
     *h_log = ngx_http_modsecurity_log_handler;
