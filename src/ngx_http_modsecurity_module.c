@@ -598,7 +598,7 @@ ngx_http_modsecurity_intervention_variable(ngx_http_request_t *r,
     v->data = (ctx != NULL && ctx->intervention_triggered) ? &one : &zero;
     v->len = 1;
     v->valid = 1;
-    v->no_cacheable = 1;
+    v->no_cacheable = 0;
     v->not_found = 0;
 
     return NGX_OK;
@@ -665,7 +665,7 @@ ngx_http_modsecurity_triggered_rules_variable(ngx_http_request_t *r,
     v->data = buf;
     v->len = p - buf;
     v->valid = 1;
-    v->no_cacheable = 1;
+    v->no_cacheable = 0;
     v->not_found = 0;
 
     return NGX_OK;
