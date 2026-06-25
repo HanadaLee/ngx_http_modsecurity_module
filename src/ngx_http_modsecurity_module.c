@@ -705,6 +705,7 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
     ngx_http_handler_pt *h_access;
     ngx_http_handler_pt *h_log;
     ngx_http_core_main_conf_t *cmcf;
+    ngx_array_t               *arr;
     int rc = 0;
 
     cmcf = ngx_http_conf_get_module_main_conf(cf, ngx_http_core_module);
@@ -736,11 +737,19 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
      *       check if last phase will not hold the request.
      *
      */
-    h_log = ngx_array_push(&cmcf->phases[NGX_HTTP_LOG_PHASE].handlers);
+    arr = &cmcf->phases[NGX_HTTP_LOG_PHASE].handlers;
+    h_log = ngx_array_push(arr);
     if (h_log == NULL)
     {
         dd("Not able to create a new NGX_HTTP_LOG_PHASE handle");
         return NGX_ERROR;
+    }
+    /* move the last handler to the first position */
+    if (arr->nelts > 1)
+    {
+        h = arr->elts;
+        ngx_memmove(&h[1], h,
+                    (arr->nelts - 1) * sizeof(ngx_http_handler_pt));
     }
     *h_log = ngx_http_modsecurity_log_handler;
 
