@@ -53,7 +53,7 @@ static ngx_http_variable_t ngx_http_modsecurity_vars[] = {
       ngx_http_modsecurity_triggered_rules_variable,
       0, NGX_HTTP_VAR_NOCACHEABLE, 0 },
 
-    ngx_http_null_variable
+      ngx_http_null_variable
 };
 
 
@@ -257,7 +257,7 @@ ngx_http_modsecurity_process_intervention (Transaction *transaction, ngx_http_re
             dd("intervention -- calling log handler manually with code: %d", intervention.status);
             ngx_http_modsecurity_log_handler(r);
             ctx->logged = 1;
-	}
+        }
 
         if (r->header_sent)
         {
@@ -560,7 +560,7 @@ static ngx_command_t ngx_http_modsecurity_commands[] =  {
     offsetof(ngx_http_modsecurity_conf_t, bypass),
     NULL
   },
-  ngx_null_command
+      ngx_null_command
 };
 
 
@@ -619,13 +619,10 @@ static ngx_int_t
 ngx_http_modsecurity_triggered_rules_variable(ngx_http_request_t *r,
     ngx_http_variable_value_t *v, uintptr_t data)
 {
+    size_t                       size, written, i, cap;
+    u_char                      *buf, *p, *end;
+    int64_t                     *ids, local[16];
     ngx_http_modsecurity_ctx_t  *ctx;
-    size_t  size;
-    size_t  written;
-    size_t  i;
-    size_t  cap;
-    int64_t *ids;
-    u_char  *buf, *p, *end;
 
     ctx = ngx_http_modsecurity_get_module_ctx(r);
     if (ctx == NULL || ctx->modsec_transaction == NULL) {
@@ -644,9 +641,12 @@ ngx_http_modsecurity_triggered_rules_variable(ngx_http_request_t *r,
         return NGX_ERROR;
     }
 
-    ids = ngx_pnalloc(r->pool, size * sizeof(int64_t));
-    if (ids == NULL) {
-        return NGX_ERROR;
+    ids = local;
+    if (size > sizeof(local) / sizeof(local[0])) {
+        ids = ngx_palloc(r->pool, size * sizeof(int64_t));
+        if (ids == NULL) {
+            return NGX_ERROR;
+        }
     }
 
     written = msc_get_rules_messages_rule_ids(ctx->modsec_transaction,
@@ -670,6 +670,10 @@ ngx_http_modsecurity_triggered_rules_variable(ngx_http_request_t *r,
             *p++ = ',';
         }
         p = ngx_snprintf(p, end - p, "%L", ids[i]);
+    }
+
+    if (ids != local && size * sizeof(int64_t) > r->pool->max) {
+        ngx_pfree(r->pool, ids);
     }
 
     v->data = buf;
@@ -718,7 +722,7 @@ ngx_http_modsecurity_init(ngx_conf_t *cf)
     }
     /**
      *
-     * We want to process everything in the NGX_HTTP_ACCESS_PHASE because we need to allow 
+     * We want to process everything in the NGX_HTTP_ACCESS_PHASE because we need to allow
      * ngx_http_limit_*_module to run
      *
      */
