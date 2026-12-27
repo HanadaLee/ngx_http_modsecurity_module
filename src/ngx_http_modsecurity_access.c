@@ -56,18 +56,6 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
         return NGX_DECLINED;
     }
 
-    if (mcf->bypass != NULL) {
-        switch (ngx_http_test_predicates(r, mcf->bypass)) {
-        case NGX_ERROR:
-            return NGX_HTTP_INTERNAL_SERVER_ERROR;
-        case NGX_DECLINED:
-            dd("ModSecurity bypassed by modsecurity_bypass predicate");
-            return NGX_DECLINED;
-        default: /* NGX_OK */
-            break;
-        }
-    }
-
     /*
     if (r->method != NGX_HTTP_GET &&
         r->method != NGX_HTTP_POST && r->method != NGX_HTTP_HEAD) {
@@ -82,6 +70,34 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
     ctx = ngx_http_modsecurity_get_module_ctx(r);
 
     dd("recovering ctx: %p", ctx);
+
+    if (ctx == NULL || !ctx->bypass_checked
+        || ctx->bypass != mcf->bypass
+        || ctx->bypass_uri.len != r->uri.len
+        || (r->uri.len != 0
+            && ngx_strncmp(ctx->bypass_uri.data, r->uri.data, r->uri.len)
+               != 0))
+    {
+        if (mcf->bypass != NULL) {
+            switch (ngx_http_test_predicates(r, mcf->bypass)) {
+            case NGX_ERROR:
+                return NGX_HTTP_INTERNAL_SERVER_ERROR;
+
+            case NGX_DECLINED:
+                dd("ModSecurity bypassed by modsecurity_bypass predicate");
+                return NGX_DECLINED;
+
+            default:
+                break;
+            }
+        }
+
+        if (ctx != NULL) {
+            ctx->bypass = mcf->bypass;
+            ctx->bypass_uri = r->uri;
+            ctx->bypass_checked = 1;
+        }
+    }
 
     if (ctx == NULL)
     {
@@ -102,6 +118,10 @@ ngx_http_modsecurity_access_handler(ngx_http_request_t *r)
             dd("ctx still null; Nothing we can do, returning an error.");
             return NGX_HTTP_INTERNAL_SERVER_ERROR;
         }
+
+        ctx->bypass = mcf->bypass;
+        ctx->bypass_uri = r->uri;
+        ctx->bypass_checked = 1;
 
         /**
          * FIXME: Check if it is possible to hook on nginx on a earlier phase.
